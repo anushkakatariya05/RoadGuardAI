@@ -237,6 +237,35 @@ st.markdown(
             color: white; 
             border-bottom: 2px solid #60a5fa; 
         } 
+
+        /* RoadGuard AI: improve text contrast on dark theme */
+        [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"],
+        [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] p,
+        [data-testid="stAppViewContainer"] label,
+        [data-testid="stAppViewContainer"] [data-testid="stCaptionContainer"],
+        [data-testid="stAppViewContainer"] [data-testid="stWidgetLabel"],
+        [data-testid="stAppViewContainer"] [data-testid="stRadio"] label {
+            color: #e5eefb !important;
+            opacity: 1 !important;
+        }
+
+        /* RoadGuard AI: force dark notification styling */
+        div[data-testid="stAlert"] {
+            background: #172338 !important;
+            color: #f8fafc !important;
+            border: 1px solid #334b68 !important;
+        }
+        div[data-testid="stAlert"] > div {
+            background: #172338 !important;
+            color: #f8fafc !important;
+        }
+        div[data-testid="stAlert"] p,
+        div[data-testid="stAlert"] span,
+        div[data-testid="stAlert"] svg {
+            color: #f8fafc !important;
+            fill: #f8fafc !important;
+            opacity: 1 !important;
+        }
     </style> 
     """, 
     unsafe_allow_html=True, 
@@ -957,13 +986,15 @@ def render_route_checker():
   
 def render_image_detection(): 
     st.title("Image-based Hazard Detection") 
-    st.caption("Upload a real road image. Results come from the loaded model or local heuristic analysis.")
+    st.caption("Upload a road image or capture one using your camera.")
 
-    uploaded_file = st.file_uploader("Upload a road image", type=["jpg", "jpeg", "png", "webp"]) 
+    uploaded_file = st.file_uploader("Upload a road image", type=["jpg", "jpeg", "png", "webp"])
+    camera_photo = st.camera_input("Take a road photo")
+    selected_image = uploaded_file if uploaded_file is not None else camera_photo 
   
-    if uploaded_file is not None: 
-        file_bytes = uploaded_file.read() 
-        temp_path = Path("data") / uploaded_file.name 
+    if selected_image is not None: 
+        file_bytes = selected_image.read() 
+        temp_path = Path("data") / selected_image.name 
         temp_path.parent.mkdir(parents=True, exist_ok=True) 
         temp_path.write_bytes(file_bytes) 
   
@@ -973,7 +1004,7 @@ def render_image_detection():
             image = load_image(temp_path) 
             detections = detector.detect_image(image) 
             annotated = draw_detections(image, detections) 
-            output_path = Path("data") / f"annotated_{uploaded_file.name}" 
+            output_path = Path("data") / f"annotated_{selected_image.name}" 
             save_image(annotated, output_path) 
             st.image(output_path, caption="Annotated output", use_container_width=True) 
   
@@ -988,7 +1019,7 @@ def render_image_detection():
                 "detection_id": f"IMG-{datetime.now().strftime('%Y%m%d%H%M%S')}", 
                 "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), 
 
-                "input_filename": uploaded_file.name, 
+                "input_filename": selected_image.name, 
                 "hazard_category": detections[0]["class_name"] if detections else "unknown", 
                 "confidence": detections[0]["confidence"] if detections else 0.0, 
                 "risk_level": detections[0]["risk_level"] if detections else "UNKNOWN", 
