@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      color: #e5eefb;
+      background: transparent;
+    }
+
+    button {
+      padding: 0.65rem 1rem;
+      border: 0;
+      border-radius: 0.65rem;
+      color: #fff;
+      background: linear-gradient(90deg, #2563eb, #06b6d4);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+
+    #status {
+      min-height: 1.4em;
+      margin: 0.55rem 0 0;
+      color: #cbd5e1;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <button id="locate" type="button">Get my current location</button>
+  <p id="status" role="status" aria-live="polite">
+    Location is requested only after you press the button.
+  </p>
+  <script>
+    (() => {
+      const button = document.getElementById("locate");
+      const status = document.getElementById("status");
+      let requestNumber = 0;
+
+      function sendResult(result) {
+        window.parent.postMessage({
+          isStreamlitMessage: true,
+          type: "streamlit:setComponentValue",
+          value: { ...result, request_id: ++requestNumber },
+          dataType: "json"
+        }, "*");
+      }
+
+      function sendHeight() {
+        window.parent.postMessage({
+          isStreamlitMessage: true,
+          type: "streamlit:setFrameHeight",
+          height: document.body.scrollHeight
+        }, "*");
+      }
+
+      function reportError(message) {
+        status.textContent = message;
+        sendResult({ error: message });
+      }
+
+      button.addEventListener("click", () => {
+        if (!window.isSecureContext) {
+          reportError("Location access requires HTTPS or localhost. Open this app through a secure connection.");
+          return;
+        }
+
+        if (!navigator.geolocation) {
+          reportError("This browser does not support device location. You can still use the other RoadGuard AI features.");
+          return;
+        }
+
+        button.disabled = true;
+        status.textContent = "Waiting for browser location permission and a position fix…";
+        sendHeight();
+
+        try {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const result = {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracy_meters: position.coords.accuracy,
+                captured_at: new Date(position.timestamp).toISOString()
+              };
+              status.textContent = "Current device location received.";
+              button.disabled = false;
+              sendResult(result);
+              sendHeight();
+            },
+            (error) => {
+              const messages = {
+                1: "Location permission was denied. Allow location access in your browser settings, then try again.",
+                2: "Your location is currently unavailable. Check device location services or try again outdoors.",
+                3: "The location request timed out. Try again when the device has a clearer location signal."
+              };
+              const message = messages[error.code] || "The browser could not determine your location. You can still use the other RoadGuard AI features.";
+              button.disabled = false;
+              reportError(message);
+              sendHeight();
+            },
+            {
+              enableHighAccuracy: true,
+              maximumAge: 0,
+              timeout: 20000
+            }
+          );
+        } catch (error) {
+          button.disabled = false;
+          reportError("The browser could not start location access. Check browser permissions and try again.");
+          sendHeight();
+        }
+      });
+
+      window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: "streamlit:componentReady",
+        apiVersion: 1
+      }, "*");
+      sendHeight();
+    })();
+  </script>
+</body>
+</html>
