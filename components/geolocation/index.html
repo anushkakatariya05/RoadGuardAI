@@ -15,15 +15,26 @@
       background: transparent;
     }
 
-    button {
-      padding: 0.65rem 1rem;
-      border: 0;
-      border-radius: 0.65rem;
-      color: #fff;
-      background: linear-gradient(90deg, #2563eb, #06b6d4);
-      font: inherit;
-      font-weight: 650;
-      cursor: pointer;
+    button#locate {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: auto !important;
+      min-width: 210px !important;
+      height: 44px !important;
+      padding: 0.65rem 1rem !important;
+      border: 0 !important;
+      border-radius: 0.65rem !important;
+      color: #ffffff !important;
+      background: #30363B !important;
+      font-family: system-ui, sans-serif !important;
+      font-size: 15px !important;
+      font-weight: 650 !important;
+      line-height: 1.2 !important;
+      white-space: nowrap !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      cursor: pointer !important;
     }
 
     button:disabled {
@@ -63,7 +74,7 @@
         window.parent.postMessage({
           isStreamlitMessage: true,
           type: "streamlit:setFrameHeight",
-          height: document.body.scrollHeight
+          height: Math.max(110, document.documentElement.scrollHeight, document.body.scrollHeight)
         }, "*");
       }
 
