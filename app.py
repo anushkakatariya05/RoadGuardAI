@@ -228,29 +228,25 @@ def save_detection_record(record: dict) -> dict:
 
 def layout_sidebar():
     with st.sidebar:
-        st.title("              RoadGuard AI")
-        st.caption("Intelligent road hazard detection and risk mapping")
+        st.title("RoadGuard AI")
+        st.caption("AI-powered road safety platform")
+
         st.session_state.setdefault("reporter_name", "Guest")
         st.text_input(
             "Your name",
             key="reporter_name",
             max_chars=60,
-            help="Added to hazard reports you save. This is a display name, not a login.",
+            help="Your name labels reports. It is not a login.",
         )
-        st.caption(f"Welcome, {current_reporter_name()}")
-        st.caption("Your name labels reports; it does not create an account or protect access.")
+
         nav = st.radio(
-            "Navigation",
+            "MENU",
             [
                 "Home",
+                "Inspect Road",
                 "Report a Road Issue",
-                "Analyze Road Video",
-                "Survey a Road",
-                "Plan a City Route",
-                "Road Risk Map",
-                "Complaint & Detection History",
-                "Road Safety Analytics",
-                "Reports & Downloads",
+                "Road Map & Routes",
+                "Records & Reports",
                 "About & Help",
             ],
             index=0,
@@ -258,7 +254,6 @@ def layout_sidebar():
 
         st.divider()
         return nav
-
 
 def render_dashboard():
     records = store.load_records()
@@ -895,7 +890,7 @@ def render_route_checker():
 
 
 def render_image_detection():
-    st.title("Report a Road Issue")
+    st.title("Inspect Road")
     st.caption("Upload a road image or take a photo to detect cracks and potholes.")
 
     uploaded_file = st.file_uploader(
@@ -1040,8 +1035,8 @@ file_name=output_path.name, mime="video/mp4")
             st.error("Unsupported video format. Please upload MP4, AVI, or MOV.")
 
 
-def render_risk_map():
-    st.title("Road Hazard Risk Map")
+def render_hazard_report():
+    st.title("Report a Road Issue")
     st.caption("Capture your browser/device location and associate it with a hazard report. Location permission is requested only when you press the button.")
     st.info(
         "Location comes from your device/browser GPS or network location service—not from an AI model. "
@@ -1128,37 +1123,36 @@ def render_risk_map():
                 st.success("Hazard report and device location saved to detection history.")
                 st.rerun()
 
+def render_risk_map():
+    st.title("Road Hazard Map")
+    st.caption("Explore saved road hazard reports across India.")
+
     stored_records = store.load_records()
     map_records = []
+
     for saved_record in stored_records:
         coordinates = normalize_coordinates(
             saved_record.get("latitude"),
             saved_record.get("longitude"),
         )
         if coordinates is not None:
-            map_records.append({**saved_record, "latitude": coordinates[0], "longitude": coordinates[1]})
-
-    if current_location:
-        map_records.append({
-            "record_kind": "current_location",
-            "hazard_category": "Current device location",
-            "latitude": current_location["latitude"],
-            "longitude": current_location["longitude"],
-            "location_accuracy_meters": current_location.get("accuracy_meters"),
-            "location_note": "Current location preview; not saved as a hazard",
-        })
+            map_records.append({
+                **saved_record,
+                "latitude": coordinates[0],
+                "longitude": coordinates[1],
+            })
 
     if map_records:
         center = (
-            (current_location["latitude"], current_location["longitude"])
-            if current_location
-            else (map_records[0]["latitude"], map_records[0]["longitude"])
+            map_records[0]["latitude"],
+            map_records[0]["longitude"],
         )
-        map_obj = build_map(map_records, center=center, zoom_start=14)
+        map_obj = build_map(map_records, center=center, zoom_start=6)
         st_folium(map_obj, height=560, use_container_width=True, returned_objects=[])
-        st.caption("The blue pin is a temporary current-location preview. Other markers are saved hazard reports.")
+        st.caption("Map markers represent saved hazard reports with valid coordinates.")
     else:
-        st.info("No located reports to show yet. Capture and save a location at or near a real hazard.")
+        st.info("No located hazard reports are available yet. Submit a report with a verified location to see it here.")
+
 
 
 def render_history():
@@ -1299,67 +1293,154 @@ mime="application/pdf")
 
 
 def render_about():
-    st.title("About and Help")
-    st.markdown(
-        """
-        ## Project overview
-        RoadGuard AI is a local, CPU-friendly road hazard detection system designed for student demonstration and
-educational use.
+    st.title("About RoadGuard AI")
+    st.caption("Smarter road inspection. Better hazard awareness. Safer journeys.")
 
-        ## Problem statement
-        Roads often contain potholes, cracks, debris, and other hazards that are hard to detect visually in real time.
+    st.markdown("""
+    ## About the application
 
-        ## Objectives
-        - Detect road hazards from images and videos
-        - Estimate risk using transparent rules
-        - Visualize hazard locations on an interactive map
-        - Store and analyze historical detections
-        - Screen a GPS-aligned route video for model-flagged 100 m segments
-        - Plan city-to-city drives in India and find existing nearby hazard reports
+    **RoadGuard AI** is an AI-powered road safety application designed to
+    identify, assess, record and visualize potential road hazards across India.
 
-        ## Technologies used
-        Python, OpenCV, Streamlit, Ultralytics YOLO, Folium, Plotly, Pillow, Pandas, ReportLab
+    It helps users inspect road images and videos, report hazards with location
+    information, examine route conditions and maintain a record of detected
+    road issues.
 
-        ## System limitations
-        - The sidebar name is a contributor label only, not an account or access control.
-        - Generic pretrained models may not detect all road hazards reliably.
-        - Heuristic detection is a demonstration fallback when a trained model is absent.
-        - Device location is captured by the browser's GPS/network location service after permission; it is not inferred
-by the hazard AI model.
-        - A report should only be saved at the current location when you are at or near the reported hazard.
-        - GPS metadata is never invented for uploaded images or videos.
-        - A corridor percentage is only a sampled model screening statistic, not road-area damage percentage; no local
-corridor data/model is bundled.
-        - City route checks use external OpenStreetMap-based lookup and routing services plus saved app reports; no saved
-report means unknown road condition, not a clear road.
-        - Public route and geocoding services may be rate-limited and are not for production navigation.
-        - The app does not scrape social media. Use authorized datasets and consented field recordings.
+    ## What you can do
 
-        ## How to run
-        python -m streamlit run app.py
+    ### 1. Inspect a road
+    Upload a road image or video to identify potential potholes and road cracks
+    using the available detection model.
 
-        ## Train a custom model
-        Prepare a licensed YOLO-format road-damage dataset and run `python train_model.py --data path\\to\\dataset.yaml --model path\\to\\local_weights.pt --device cpu`. The best weights are written to models/best.pt. No weights are downloaded automatically.
-        """
+    ### 2. Report a road issue
+    Submit a hazard report with your current device location when you are
+    physically at or near the reported hazard.
+
+    ### 3. Explore road maps and routes
+    View saved hazard locations, inspect GPS-aligned road video surveys and
+    check city-to-city routes for available hazard reports.
+
+    ### 4. Manage records and reports
+    Review saved detections, examine statistics and download available reports.
+
+    ## How to use RoadGuard AI
+
+    1. Select a feature from the left navigation menu.
+    2. Upload an image or video, or choose a location-based feature.
+    3. Follow the instructions displayed on the page.
+    4. Review the detection or report results.
+    5. Save or download results where the option is available.
+
+    """)
+
+    with st.expander("Understanding AI detection and risk levels"):
+        st.markdown("""
+        - AI detection identifies possible road damage in the supplied media.
+        - Confidence indicates the model's confidence in a detection.
+        - Risk levels are indicative estimates based on the application's
+          assessment rules.
+        - Results are not certified engineering inspections or official
+          road-condition assessments.
+        - Detection quality depends on image quality, lighting, camera angle
+          and the model used.
+        """)
+
+    with st.expander("Location, maps and route surveys"):
+        st.markdown("""
+        - Device location is requested through your browser only when using
+          the location feature.
+        - Confirm that you are at or near a hazard before saving your current
+          location with a report.
+        - Uploaded images and videos are not automatically assigned GPS
+          coordinates.
+        - Route surveys use GPS data matched with sampled video frames.
+        - A route segment without a detected hazard is not guaranteed to be
+          damage-free.
+        - City route information uses external OpenStreetMap-based services
+          and reports already saved in this application.
+        """)
+
+    with st.expander("Data and privacy information"):
+        st.markdown("""
+        - The current application stores detection history and reports locally
+          in its project data files.
+        - The sidebar name is a display label, not a user account or login.
+        - Location access requires browser permission.
+        - City route lookup and routing may use external services.
+        - Do not upload private, confidential or sensitive information.
+        """)
+
+    with st.expander("Important limitations"):
+        st.markdown("""
+        - AI results can contain missed detections or incorrect predictions.
+        - Risk levels are indicative and should not replace professional
+          road inspections.
+        - External map and routing services may be unavailable or rate-limited.
+        - Missing hazard reports mean that road conditions are unknown,
+          not necessarily safe.
+        - Contractor assignment, automatic contractor notifications and
+          repair verification are not currently available.
+        - This application is not an emergency response service.
+        """)
+
+    st.divider()
+    st.caption(
+        "RoadGuard AI | AI-assisted road hazard detection and reporting"
     )
-
 
 def main():
     nav = layout_sidebar()
 
-    pages = {
-        "Home": render_dashboard,
-        "Report a Road Issue": render_image_detection,
-        "Analyze Road Video": render_video_analysis,
-        "Survey a Road": render_route_survey,
-        "Plan a City Route": render_route_checker,
-        "Road Risk Map": render_risk_map,
-        "Complaint & Detection History": render_history,
-        "Road Safety Analytics": render_analytics,
-        "Reports & Downloads": render_reports,
-        "About & Help": render_about,
-    }
-    pages.get(nav, render_dashboard)()
+    if nav == "Home":
+        render_dashboard()
+
+    elif nav == "Inspect Road":
+        mode = st.radio(
+            "Choose inspection type",
+            ["Image Detection", "Video Analysis"],
+            horizontal=True,
+            key="inspection_mode",
+        )
+        if mode == "Image Detection":
+            render_image_detection()
+        else:
+            render_video_analysis()
+
+    elif nav == "Report a Road Issue":
+        render_hazard_report()
+
+    elif nav == "Road Map & Routes":
+        section = st.radio(
+            "Choose a map or route tool",
+            ["Road Risk Map", "Route Survey", "Route Checker"],
+            horizontal=True,
+            key="road_map_section",
+        )
+        if section == "Road Risk Map":
+            render_risk_map()
+        elif section == "Route Survey":
+            render_route_survey()
+        else:
+            render_route_checker()
+
+    elif nav == "Records & Reports":
+        section = st.radio(
+            "Choose records section",
+            ["Detection History", "Analytics", "Reports & Downloads"],
+            horizontal=True,
+            key="records_section",
+        )
+        if section == "Detection History":
+            render_history()
+        elif section == "Analytics":
+            render_analytics()
+        else:
+            render_reports()
+
+    elif nav == "About & Help":
+        render_about()
+
+
 
 
 if __name__ == "__main__":
