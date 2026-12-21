@@ -31,7 +31,7 @@ AI-powered Road Hazard Detection and Risk Mapping using Computer Vision.
 
 Clone the repository:
 
-    git clone https://github.com/YOUR_USERNAME/RoadGuardAI.git
+    git clone https://github.com/anushkakatariya05/RoadGuardAI.git
     cd RoadGuardAI
 
 Create and activate a virtual environment:
